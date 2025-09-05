@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kubernetes AI Agent</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        select, input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .result-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-left: 4px solid #667eea;
+            background: #f8f9fa;
+        }
+        
+        .result-item h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        
+        .result-item pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.loading {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .quick-action {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .quick-action:hover {
+            transform: translateY(-2px);
+        }
+        
+        .quick-action h4 {
+            margin: 0 0 10px 0;
+            color: #667eea;
+        }
+        
+        .quick-action p {
+            margin: 0;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 Kubernetes AI Agent</h1>
+        <p>Intelligent cluster management powered by MCP Server</p>
+    </div>
+
+    <div class="controls">
+        <h2>Quick Actions</h2>
+        <div class="quick-actions">
+            <div class="quick-action" onclick="runHealthCheck()">
+                <h4>🔍 Health Check</h4>
+                <p>Check overall cluster health</p>
+            </div>
+            <div class="quick-action" onclick="checkPods()">
+                <h4>📊 Pod Status</h4>
+                <p>View all pods and their status</p>
+            </div>
+            <div class="quick-action" onclick="checkMetrics()">
+                <h4>📈 Metrics</h4>
+                <p>View Prometheus metrics</p>
+            </div>
+            <div class="quick-action" onclick="checkEvents()">
+                <h4>📋 Events</h4>
+                <p>Check recent cluster events</p>
+            </div>
+            <div class="quick-action" onclick="getLogs()">
+                <h4>📝 Logs</h4>
+                <p>View pod logs</p>
+            </div>
+            <div class="quick-action" onclick="generateDashboard()">
+                <h4>📊 Dashboard</h4>
+                <p>Generate Grafana links</p>
+            </div>
+        </div>
+
+        <h2>Custom Tool Call</h2>
+        <div class="control-group">
+            <label for="toolSelect">Tool:</label>
+            <select id="toolSelect">
+                <option value="get_pods">get_pods - List pods</option>
+                <option value="get_pod_logs">get_pod_logs - Get pod logs</option>
+                <option value="describe_deployment">describe_deployment - Describe deployment</option>
+                <option value="get_events">get_events - List events</option>
+                <option value="promql_instant">promql_instant - PromQL instant query</option>
+                <option value="promql_range">promql_range - PromQL range query</option>
+                <option value="grafana_link">grafana_link - Generate dashboard link</option>
+                <option value="why_slow">why_slow - Diagnose performance</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="argumentsInput">Arguments (JSON):</label>
+            <textarea id="argumentsInput" rows="4" placeholder='{"namespace": "default", "limit": 10}'></textarea>
+        </div>
+
+        <button onclick="runCustomTool()">🚀 Run Tool</button>
+        <button onclick="clearResults()">🗑️ Clear Results</button>
+    </div>
+
+    <div class="results" id="results">
+        <h2>Results</h2>
+        <p>Select a quick action or run a custom tool to see results here.</p>
+    </div>
+
+    <script>
+        const MCP_SERVER_URL = 'http://localhost:8000';
+        
+        async function callMCPTool(tool, arguments = {}) {
+            try {
+                const response = await fetch(`${MCP_SERVER_URL}/mcp/tools/call`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tool: tool,
+                        arguments: arguments
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Error calling MCP tool:', error);
+                return {
+                    success: false,
+                    error: error.message
+                };
+            }
+        }
+        
+        function displayResult(title, result) {
+            const resultsDiv = document.getElementById('results');
+            const resultItem = document.createElement('div');
+            resultItem.className = 'result-item';
+            
+            const statusClass = result.success ? 'success' : 'error';
+            const statusText = result.success ? '✅ Success' : '❌ Error';
+            
+            resultItem.innerHTML = `
+                <div class="status ${statusClass}">${statusText}</div>
+                <h3>${title}</h3>
+                <pre>${JSON.stringify(result, null, 2)}</pre>
+            `;
+            
+            resultsDiv.appendChild(resultItem);
+            resultsDiv.scrollTop = resultsDiv.scrollHeight;
+        }
+        
+        function showLoading(message) {
+            const resultsDiv = document.getElementById('results');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'status loading';
+            loadingDiv.textContent = `⏳ ${message}`;
+            resultsDiv.appendChild(loadingDiv);
+            resultsDiv.scrollTop = resultsDiv.scrollHeight;
+        }
+        
+        async function runHealthCheck() {
+            showLoading('Running comprehensive health check...');
+            
+            // Check pods
+            const podsResult = await callMCPTool('get_pods', { namespace: 'default' });
+            displayResult('Pod Health Check', podsResult);
+            
+            // Check metrics
+            const metricsResult = await callMCPTool('promql_instant', { query: 'up' });
+            displayResult('Cluster Metrics', metricsResult);
+            
+            // Check events
+            const eventsResult = await callMCPTool('get_events', { namespace: 'default', limit: 10 });
+            displayResult('Recent Events', eventsResult);
+        }
+        
+        async function checkPods() {
+            showLoading('Checking pod status...');
+            const result = await callMCPTool('get_pods', { namespace: 'default' });
+            displayResult('Pod Status', result);
+        }
+        
+        async function checkMetrics() {
+            showLoading('Fetching Prometheus metrics...');
+            const result = await callMCPTool('promql_instant', { query: 'up' });
+            displayResult('Prometheus Metrics', result);
+        }
+        
+        async function checkEvents() {
+            showLoading('Checking recent events...');
+            const result = await callMCPTool('get_events', { namespace: 'default', limit: 20 });
+            displayResult('Cluster Events', result);
+        }
+        
+        async function getLogs() {
+            showLoading('Getting pod logs...');
+            // First get pods to find one to get logs from
+            const podsResult = await callMCPTool('get_pods', { namespace: 'default' });
+            
+            if (podsResult.success && podsResult.result.pods.length > 0) {
+                const podName = podsResult.result.pods[0].name;
+                const logsResult = await callMCPTool('get_pod_logs', { 
+                    pod_name: podName, 
+                    namespace: 'default', 
+                    lines: 20 
+                });
+                displayResult(`Logs from ${podName}`, logsResult);
+            } else {
+                displayResult('Pod Logs', { success: false, error: 'No pods found to get logs from' });
+            }
+        }
+        
+        async function generateDashboard() {
+            showLoading('Generating Grafana dashboard links...');
+            const result = await callMCPTool('grafana_link', { 
+                dashboard_name: 'Kubernetes Pod Monitoring',
+                time_range: '1h'
+            });
+            displayResult('Grafana Dashboard', result);
+        }
+        
+        async function runCustomTool() {
+            const tool = document.getElementById('toolSelect').value;
+            const argumentsText = document.getElementById('argumentsInput').value;
+            
+            let arguments = {};
+            if (argumentsText.trim()) {
+                try {
+                    arguments = JSON.parse(argumentsText);
+                } catch (e) {
+                    displayResult('Error', { success: false, error: 'Invalid JSON in arguments field' });
+                    return;
+                }
+            }
+            
+            showLoading(`Running ${tool}...`);
+            const result = await callMCPTool(tool, arguments);
+            displayResult(`Custom Tool: ${tool}`, result);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '<h2>Results</h2><p>Results cleared. Run a tool to see new results.</p>';
+        }
+        
+        // Set default arguments based on selected tool
+        document.getElementById('toolSelect').addEventListener('change', function() {
+            const tool = this.value;
+            const argsInput = document.getElementById('argumentsInput');
+            
+            const defaultArgs = {
+                'get_pods': '{"namespace": "default", "limit": 10}',
+                'get_pod_logs': '{"pod_name": "nginx-deployment-744978647c-hnvjp", "namespace": "default", "lines": 20}',
+                'describe_deployment': '{"name": "nginx-deployment", "namespace": "default"}',
+                'get_events': '{"namespace": "default", "limit": 20}',
+                'promql_instant': '{"query": "up"}',
+                'promql_range': '{"query": "rate(container_cpu_usage_seconds_total[5m])", "start": "2025-09-05T15:00:00Z", "end": "2025-09-05T15:30:00Z", "step": "1m"}',
+                'grafana_link': '{"dashboard_name": "Kubernetes Pod Monitoring", "time_range": "1h"}',
+                'why_slow': '{"namespace": "default", "resource_type": "pods"}'
+            };
+            
+            argsInput.value = defaultArgs[tool] || '{}';
+        });
+    </script>
+</body>
+</html>
